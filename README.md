@@ -19,4 +19,4 @@ Aplikasi web sederhana dan *mobile-friendly* untuk menghitung pembagian tagihan 
 ## Cara Menjalankan secara Lokal
 1. Clone repositori ini:
    ```bash
-   git clone [https://github.com/USERNAME_KAMU/split-bill-web.git](https://github.com/USERNAME_KAMU/split-bill-web.git)
+   git clone [https://github.com/philiprahmat/split-bill-web.git](https://github.com/philiprahmat/split-bill-web.git)
