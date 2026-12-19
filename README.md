@@ -4,7 +4,7 @@ Aplikasi web sederhana dan *mobile-first* untuk menghitung pembagian tagihan pat
 
 ## Live Demo
 Buka langsung di browser:
-`https://USERNAME_KAMU.github.io/NAMA_REPO/`
+`https://philiprahmat.github.io/patungan-app/`
 
 ## Fitur Utama
 - **Manajemen Peserta:** Tambah dan hapus daftar peserta patungan dengan cepat.
