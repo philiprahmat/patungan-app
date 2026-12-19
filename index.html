@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Split Bill — Pembagi Tagihan Patungan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <h1>Split Bill</h1>
+      <p class="subtitle">Pembagi Tagihan Patungan — Cepat, Rapi, Tanpa Login</p>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Kolom Kiri / Atas (Mobile-first) -->
+    <div class="stack">
+      <!-- Info Sesi & Tujuan Transfer -->
+      <section class="card" aria-labelledby="sec-info">
+        <h2 id="sec-info" class="card-title">1. Info Patungan (Opsional)</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="event-name">Nama Acara / Sesi</label>
+            <input
+              type="text"
+              id="event-name"
+              placeholder="Contoh: Makan Malam Bareng Kelas"
+              maxlength="80"
+              autocomplete="off"
+            >
+          </div>
+          <div class="field">
+            <label for="transfer-note">Catatan Tujuan Transfer / E-Wallet</label>
+            <textarea
+              id="transfer-note"
+              rows="2"
+              placeholder="Contoh: BCA 1234567890 a.n. Budi / GoPay 0812-xxxx-xxxx"
+              maxlength="240"
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bagian Peserta -->
+      <section class="card" aria-labelledby="sec-participants">
+        <div class="card-header-row">
+          <h2 id="sec-participants" class="card-title">2. Daftar Peserta</h2>
+          <span id="participant-count-badge" class="badge">0 orang</span>
+        </div>
+
+        <form id="participant-form" class="inline-form" novalidate>
+          <div class="field flex-1">
+            <label for="participant-name" class="sr-only">Nama Peserta</label>
+            <input
+              type="text"
+              id="participant-name"
+              placeholder="Masukkan nama peserta..."
+              maxlength="40"
+              autocomplete="off"
+              required
+            >
+          </div>
+          <button type="submit" class="btn btn-primary">+ Tambah</button>
+        </form>
+
+        <div id="participant-warning" class="alert alert-warning" hidden>
+          Tambahkan minimal <strong>2 peserta</strong> agar pembagian tagihan valid.
+        </div>
+
+        <ul id="participant-list" class="chip-list" aria-live="polite"></ul>
+        <p id="participant-empty" class="empty-text">Belum ada peserta. Tambahkan minimal 2 orang.</p>
+      </section>
+
+      <!-- Bagian Item Belanja -->
+      <section class="card" aria-labelledby="sec-items">
+        <div class="card-header-row">
+          <h2 id="sec-items" class="card-title">3. Item Belanja</h2>
+          <span id="item-count-badge" class="badge">0 item</span>
+        </div>
+
+        <form id="item-form" class="item-form" novalidate>
+          <div class="field">
+            <label for="item-name">Nama Item</label>
+            <input
+              type="text"
+              id="item-name"
+              placeholder="Contoh: Nasi Goreng Spesial"
+              maxlength="60"
+              autocomplete="off"
+              required
+            >
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="item-price">Harga Satuan (Rp)</label>
+              <input
+                type="number"
+                id="item-price"
+                inputmode="numeric"
+                min="0"
+                step="100"
+                placeholder="25000"
+                required
+              >
+            </div>
+            <div class="field">
+              <label for="item-qty">Jumlah (Qty)</label>
+              <input
+                type="number"
+                id="item-qty"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                value="1"
+                required
+              >
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-with-action">
+              <label>Ditanggung Oleh</label>
+              <div class="mini-actions">
+                <button type="button" id="btn-select-all-new" class="btn-link">Semua Orang</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" id="btn-clear-all-new" class="btn-link">Kosongkan</button>
+              </div>
+            </div>
+            <div id="new-item-participants" class="assignee-picker">
+              <p class="empty-text-sm">Tambahkan peserta terlebih dahulu.</p>
+            </div>
+          </div>
+
+          <p id="item-form-error" class="form-error" role="alert" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-block">+ Tambah Item</button>
+        </form>
+
+        <div id="unassigned-item-warning" class="alert alert-danger" hidden>
+          Ada item yang belum memiliki peserta terpilih. Pilih minimal 1 peserta pada item tersebut agar ikut dihitung.
+        </div>
+
+        <ul id="item-list" class="item-list" aria-live="polite"></ul>
+        <p id="item-empty" class="empty-text">Belum ada item belanja yang ditambahkan.</p>
+      </section>
+
+      <!-- Bagian Biaya Tambahan & Diskon -->
+      <section class="card" aria-labelledby="sec-extras">
+        <h2 id="sec-extras" class="card-title">4. Biaya Tambahan, Diskon &amp; Pembulatan</h2>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="extra-fee-value">Pajak / Layanan / Ongkir</label>
+            <div class="input-group">
+              <select id="extra-fee-type" aria-label="Tipe biaya tambahan">
+                <option value="nominal">Rp</option>
+                <option value="percent">%</option>
+              </select>
+              <input
+                type="number"
+                id="extra-fee-value"
+                inputmode="decimal"
+                min="0"
+                step="any"
+                placeholder="0"
+              >
+            </div>
+            <small id="extra-fee-preview" class="helper-text"></small>
+          </div>
+
+          <div class="field">
+            <label for="discount-value">Diskon Total (Rp)</label>
+            <input
+              type="number"
+              id="discount-value"
+              inputmode="numeric"
+              min="0"
+              step="100"
+              placeholder="0"
+            >
+          </div>
+
+          <div class="field">
+            <label for="split-mode">Aturan Bagi Biaya Tambahan &amp; Diskon</label>
+            <select id="split-mode">
+              <option value="proportional">Proporsional (sesuai subtotal item)</option>
+              <option value="equal">Rata Sama (dibagi rata semua peserta)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="rounding-mode">Pembulatan Akhir per Orang</label>
+            <select id="rounding-mode">
+              <option value="none">Tanpa Pembulatan</option>
+              <option value="500">Kelipatan Rp500</option>
+              <option value="1000">Kelipatan Rp1.000</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Kolom Kanan / Bawah: Ringkasan & Hasil -->
+    <aside class="summary-column">
+      <section class="card summary-card" aria-labelledby="sec-summary">
+        <h2 id="sec-summary" class="card-title">5. Ringkasan &amp; Hasil</h2>
+
+        <div id="summary-alerts" class="stack-sm"></div>
+
+        <dl class="totals-box">
+          <div class="totals-row">
+            <dt>Subtotal Item Valid</dt>
+            <dd id="sum-subtotal">Rp0</dd>
+          </div>
+          <div class="totals-row">
+            <dt>Biaya Tambahan</dt>
+            <dd id="sum-fee">Rp0</dd>
+          </div>
+          <div class="totals-row">
+            <dt>Diskon Total</dt>
+            <dd id="sum-discount">-Rp0</dd>
+          </div>
+          <div class="totals-row totals-grand">
+            <dt>Total Tagihan Asli</dt>
+            <dd id="sum-grand-raw">Rp0</dd>
+          </div>
+          <div id="sum-rounded-row" class="totals-row totals-rounded" hidden>
+            <dt>Total Setelah Pembulatan <span id="sum-rounding-diff" class="diff-pill"></span></dt>
+            <dd id="sum-grand-rounded">Rp0</dd>
+          </div>
+        </dl>
+
+        <h3 class="subheading">Rincian Per Orang</h3>
+        <div id="person-breakdown" class="breakdown-list" aria-live="polite">
+          <p class="empty-text">Tambahkan peserta dan item untuk melihat rincian.</p>
+        </div>
+
+        <div class="summary-actions">
+          <button type="button" id="btn-copy-summary" class="btn btn-success btn-block">
+            Salin Ringkasan (WhatsApp)
+          </button>
+          <button type="button" id="btn-reset-all" class="btn btn-outline-danger btn-block">
+            Reset / Patungan Baru
+          </button>
+        </div>
+
+        <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Data tersimpan otomatis di browser (<code>localStorage</code>). Tidak ada data yang dikirim ke server.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
