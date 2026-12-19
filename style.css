@@ -36,6 +36,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -540,6 +544,19 @@ select:focus {
   font-size: 0.95rem;
 }
 
+.totals-payment-status {
+  font-size: 0.85rem;
+  padding: 3px 0;
+}
+
+.text-success {
+  color: var(--success);
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
 .diff-pill {
   display: inline-block;
   font-size: 0.76rem;
@@ -563,12 +580,47 @@ select:focus {
   background: #ffffff;
 }
 
+.person-card.is-paid {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
 .person-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   margin-bottom: 6px;
+}
+
+.person-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-paid-toggle {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-paid-toggle:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-paid-toggle.is-paid {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
 }
 
 .person-name {
@@ -604,6 +656,12 @@ select:focus {
   flex-direction: column;
   gap: 10px;
   margin-top: 16px;
+}
+
+.summary-actions-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
 }
 
 .copy-status {

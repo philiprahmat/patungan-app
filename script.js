@@ -58,8 +58,11 @@
     sumRoundedRow: document.getElementById('sum-rounded-row'),
     sumRoundingDiff: document.getElementById('sum-rounding-diff'),
     sumGrandRounded: document.getElementById('sum-grand-rounded'),
+    sumPaid: document.getElementById('sum-paid'),
+    sumUnpaid: document.getElementById('sum-unpaid'),
     personBreakdown: document.getElementById('person-breakdown'),
     btnCopySummary: document.getElementById('btn-copy-summary'),
+    btnCopyLink: document.getElementById('btn-copy-link'),
     btnResetAll: document.getElementById('btn-reset-all'),
     copyStatus: document.getElementById('copy-status'),
   };
@@ -87,46 +90,95 @@
     return num;
   }
 
+  function sanitizeState(parsed) {
+    const fallback = createDefaultState();
+    if (!parsed || typeof parsed !== 'object') return fallback;
+
+    const participants = Array.isArray(parsed.participants)
+      ? parsed.participants
+          .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.trim())
+          .map((p) => ({
+            id: p.id,
+            name: p.name.trim(),
+            paid: Boolean(p.paid),
+          }))
+      : [];
+    const validIds = new Set(participants.map((p) => p.id));
+
+    const items = Array.isArray(parsed.items)
+      ? parsed.items
+          .filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim())
+          .map((item) => ({
+            id: item.id,
+            name: item.name.trim(),
+            price: sanitizeNumber(item.price, 0),
+            qty: Math.max(1, Math.round(sanitizeNumber(item.qty, 1))),
+            assigneeIds: Array.isArray(item.assigneeIds)
+              ? item.assigneeIds.filter((id) => validIds.has(id))
+              : [],
+          }))
+      : [];
+
+    return {
+      eventName: typeof parsed.eventName === 'string' ? parsed.eventName : '',
+      transferNote: typeof parsed.transferNote === 'string' ? parsed.transferNote : '',
+      participants,
+      items,
+      extraFeeType: parsed.extraFeeType === 'percent' ? 'percent' : 'nominal',
+      extraFeeValue: sanitizeNumber(parsed.extraFeeValue, 0),
+      discountValue: sanitizeNumber(parsed.discountValue, 0),
+      splitMode: parsed.splitMode === 'equal' ? 'equal' : 'proportional',
+      roundingMode: ['none', '500', '1000'].includes(parsed.roundingMode) ? parsed.roundingMode : 'none',
+    };
+  }
+
+  function encodeStateToBase64(data) {
+    const json = JSON.stringify(data);
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
+    return btoa(binary);
+  }
+
+  function decodeStateFromBase64(b64) {
+    const binary = atob(b64);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  }
+
+  function loadFromHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#data=')) return null;
+    try {
+      const encoded = decodeURIComponent(hash.slice(6));
+      if (!encoded) return null;
+      const parsed = decodeStateFromBase64(encoded);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return sanitizeState(parsed);
+    } catch {
+      return null;
+    }
+  }
+
   function loadState() {
+    const fromHash = loadFromHash();
+    if (fromHash) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fromHash));
+      } catch {
+        // Ignore storage errors
+      }
+      return fromHash;
+    }
+
     const fallback = createDefaultState();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return fallback;
-
-      const participants = Array.isArray(parsed.participants)
-        ? parsed.participants
-            .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.trim())
-            .map((p) => ({ id: p.id, name: p.name.trim() }))
-        : [];
-      const validIds = new Set(participants.map((p) => p.id));
-
-      const items = Array.isArray(parsed.items)
-        ? parsed.items
-            .filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim())
-            .map((item) => ({
-              id: item.id,
-              name: item.name.trim(),
-              price: sanitizeNumber(item.price, 0),
-              qty: Math.max(1, Math.round(sanitizeNumber(item.qty, 1))),
-              assigneeIds: Array.isArray(item.assigneeIds)
-                ? item.assigneeIds.filter((id) => validIds.has(id))
-                : [],
-            }))
-        : [];
-
-      return {
-        eventName: typeof parsed.eventName === 'string' ? parsed.eventName : '',
-        transferNote: typeof parsed.transferNote === 'string' ? parsed.transferNote : '',
-        participants,
-        items,
-        extraFeeType: parsed.extraFeeType === 'percent' ? 'percent' : 'nominal',
-        extraFeeValue: sanitizeNumber(parsed.extraFeeValue, 0),
-        discountValue: sanitizeNumber(parsed.discountValue, 0),
-        splitMode: parsed.splitMode === 'equal' ? 'equal' : 'proportional',
-        roundingMode: ['none', '500', '1000'].includes(parsed.roundingMode) ? parsed.roundingMode : 'none',
-      };
+      return sanitizeState(JSON.parse(raw));
     } catch {
       return fallback;
     }
@@ -155,6 +207,7 @@
       personMap.set(p.id, {
         id: p.id,
         name: p.name,
+        paid: Boolean(p.paid),
         itemSubtotal: 0,
         feeShare: 0,
         discountShare: 0,
@@ -212,6 +265,15 @@
 
     const people = Array.from(personMap.values());
     const totalRoundingDiff = roundedGrandTotal - Math.round(rawGrandTotal);
+    let paidTotal = 0;
+    let unpaidTotal = 0;
+    people.forEach((p) => {
+      if (p.paid) {
+        paidTotal += p.roundedTotal;
+      } else {
+        unpaidTotal += p.roundedTotal;
+      }
+    });
 
     return {
       participantCount,
@@ -225,6 +287,8 @@
       roundedGrandTotal,
       totalRoundingDiff,
       roundingStep,
+      paidTotal,
+      unpaidTotal,
       people,
     };
   }
@@ -423,6 +487,9 @@
       el.sumRoundedRow.hidden = true;
     }
 
+    el.sumPaid.textContent = formatRupiah(summary.paidTotal);
+    el.sumUnpaid.textContent = formatRupiah(summary.unpaidTotal);
+
     // Alerts in summary
     el.summaryAlerts.innerHTML = '';
     if (!summary.hasEnoughParticipants) {
@@ -456,7 +523,7 @@
 
     summary.people.forEach((person) => {
       const card = document.createElement('div');
-      card.className = 'person-card';
+      card.className = `person-card${person.paid ? ' is-paid' : ''}`;
 
       const header = document.createElement('div');
       header.className = 'person-card-header';
@@ -465,12 +532,25 @@
       nameEl.className = 'person-name';
       nameEl.textContent = person.name;
 
+      const actionsEl = document.createElement('div');
+      actionsEl.className = 'person-card-actions';
+
+      const paidBtn = document.createElement('button');
+      paidBtn.type = 'button';
+      paidBtn.className = `btn-paid-toggle${person.paid ? ' is-paid' : ''}`;
+      paidBtn.textContent = person.paid ? 'Lunas' : 'Sudah Bayar';
+      paidBtn.setAttribute('aria-pressed', person.paid ? 'true' : 'false');
+      paidBtn.addEventListener('click', () => toggleParticipantPaid(person.id));
+
       const finalEl = document.createElement('span');
       finalEl.className = 'person-final';
       finalEl.textContent = formatRupiah(person.roundedTotal);
 
+      actionsEl.appendChild(paidBtn);
+      actionsEl.appendChild(finalEl);
+
       header.appendChild(nameEl);
-      header.appendChild(finalEl);
+      header.appendChild(actionsEl);
 
       const details = document.createElement('ul');
       details.className = 'person-details';
@@ -531,7 +611,7 @@
       return;
     }
 
-    const newParticipant = { id: generateId('p'), name };
+    const newParticipant = { id: generateId('p'), name, paid: false };
     state.participants.push(newParticipant);
     // Automatically select newly added participant in the new-item form if none were selected yet
     newItemAssigneeIds.add(newParticipant.id);
@@ -540,6 +620,14 @@
     el.participantName.focus();
     saveState();
     renderAll();
+  }
+
+  function toggleParticipantPaid(participantId) {
+    const participant = state.participants.find((p) => p.id === participantId);
+    if (!participant) return;
+    participant.paid = !participant.paid;
+    saveState();
+    renderSummary();
   }
 
   function removeParticipant(participantId) {
@@ -720,6 +808,29 @@
     }
   }
 
+  async function copyShareLinkToClipboard() {
+    try {
+      const encoded = encodeURIComponent(encodeStateToBase64(state));
+      const baseUrl = window.location.href.split('#')[0];
+      const shareUrl = `${baseUrl}#data=${encoded}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        fallbackCopy(shareUrl);
+      }
+      setCopyStatus('Link rincian berhasil disalin!', false);
+    } catch {
+      try {
+        const encoded = encodeURIComponent(encodeStateToBase64(state));
+        const baseUrl = window.location.href.split('#')[0];
+        fallbackCopy(`${baseUrl}#data=${encoded}`);
+        setCopyStatus('Link rincian berhasil disalin!', false);
+      } catch {
+        setCopyStatus('Gagal menyalin link rincian.', true);
+      }
+    }
+  }
+
   function fallbackCopy(text) {
     const textarea = document.createElement('textarea');
     textarea.value = text;
@@ -762,6 +873,9 @@
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
+    }
+    if (window.location.hash) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
     el.itemName.value = '';
@@ -836,7 +950,19 @@
   });
 
   el.btnCopySummary.addEventListener('click', copySummaryToClipboard);
+  el.btnCopyLink.addEventListener('click', copyShareLinkToClipboard);
   el.btnResetAll.addEventListener('click', resetAll);
+
+  window.addEventListener('hashchange', () => {
+    const fromHash = loadFromHash();
+    if (fromHash) {
+      state = fromHash;
+      newItemAssigneeIds = new Set(state.participants.map((p) => p.id));
+      saveState();
+      renderControlsFromState();
+      renderAll();
+    }
+  });
 
   // Initial Setup
   state.participants.forEach((p) => newItemAssigneeIds.add(p.id));

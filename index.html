@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Split Bill — Pembagi Tagihan Patungan</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <header class="app-header">
     <div class="container">
@@ -23,22 +25,13 @@
         <div class="form-grid">
           <div class="field">
             <label for="event-name">Nama Acara / Sesi</label>
-            <input
-              type="text"
-              id="event-name"
-              placeholder="Contoh: Makan Malam Bareng Kelas"
-              maxlength="80"
-              autocomplete="off"
-            >
+            <input type="text" id="event-name" placeholder="Contoh: Makan Malam Bareng Kelas" maxlength="80"
+              autocomplete="off">
           </div>
           <div class="field">
             <label for="transfer-note">Catatan Tujuan Transfer / E-Wallet</label>
-            <textarea
-              id="transfer-note"
-              rows="2"
-              placeholder="Contoh: BCA 1234567890 a.n. Budi / GoPay 0812-xxxx-xxxx"
-              maxlength="240"
-            ></textarea>
+            <textarea id="transfer-note" rows="2" placeholder="Contoh: BCA 1234567890 a.n. Budi / GoPay 0812-xxxx-xxxx"
+              maxlength="240"></textarea>
           </div>
         </div>
       </section>
@@ -53,14 +46,8 @@
         <form id="participant-form" class="inline-form" novalidate>
           <div class="field flex-1">
             <label for="participant-name" class="sr-only">Nama Peserta</label>
-            <input
-              type="text"
-              id="participant-name"
-              placeholder="Masukkan nama peserta..."
-              maxlength="40"
-              autocomplete="off"
-              required
-            >
+            <input type="text" id="participant-name" placeholder="Masukkan nama peserta..." maxlength="40"
+              autocomplete="off" required>
           </div>
           <button type="submit" class="btn btn-primary">+ Tambah</button>
         </form>
@@ -83,40 +70,18 @@
         <form id="item-form" class="item-form" novalidate>
           <div class="field">
             <label for="item-name">Nama Item</label>
-            <input
-              type="text"
-              id="item-name"
-              placeholder="Contoh: Nasi Goreng Spesial"
-              maxlength="60"
-              autocomplete="off"
-              required
-            >
+            <input type="text" id="item-name" placeholder="Contoh: Nasi Goreng Spesial" maxlength="60"
+              autocomplete="off" required>
           </div>
 
           <div class="form-row-2">
             <div class="field">
               <label for="item-price">Harga Satuan (Rp)</label>
-              <input
-                type="number"
-                id="item-price"
-                inputmode="numeric"
-                min="0"
-                step="100"
-                placeholder="25000"
-                required
-              >
+              <input type="number" id="item-price" inputmode="numeric" min="0" step="100" placeholder="25000" required>
             </div>
             <div class="field">
               <label for="item-qty">Jumlah (Qty)</label>
-              <input
-                type="number"
-                id="item-qty"
-                inputmode="numeric"
-                min="1"
-                step="1"
-                value="1"
-                required
-              >
+              <input type="number" id="item-qty" inputmode="numeric" min="1" step="1" value="1" required>
             </div>
           </div>
 
@@ -159,28 +124,14 @@
                 <option value="nominal">Rp</option>
                 <option value="percent">%</option>
               </select>
-              <input
-                type="number"
-                id="extra-fee-value"
-                inputmode="decimal"
-                min="0"
-                step="any"
-                placeholder="0"
-              >
+              <input type="number" id="extra-fee-value" inputmode="decimal" min="0" step="any" placeholder="0">
             </div>
             <small id="extra-fee-preview" class="helper-text"></small>
           </div>
 
           <div class="field">
             <label for="discount-value">Diskon Total (Rp)</label>
-            <input
-              type="number"
-              id="discount-value"
-              inputmode="numeric"
-              min="0"
-              step="100"
-              placeholder="0"
-            >
+            <input type="number" id="discount-value" inputmode="numeric" min="0" step="100" placeholder="0">
           </div>
 
           <div class="field">
@@ -231,6 +182,14 @@
             <dt>Total Setelah Pembulatan <span id="sum-rounding-diff" class="diff-pill"></span></dt>
             <dd id="sum-grand-rounded">Rp0</dd>
           </div>
+          <div class="totals-row totals-payment-status">
+            <dt>Sudah Terkumpul</dt>
+            <dd id="sum-paid" class="text-success">Rp0</dd>
+          </div>
+          <div class="totals-row totals-payment-status">
+            <dt>Sisa Belum Dibayar</dt>
+            <dd id="sum-unpaid" class="text-danger">Rp0</dd>
+          </div>
         </dl>
 
         <h3 class="subheading">Rincian Per Orang</h3>
@@ -239,9 +198,14 @@
         </div>
 
         <div class="summary-actions">
-          <button type="button" id="btn-copy-summary" class="btn btn-success btn-block">
-            Salin Ringkasan (WhatsApp)
-          </button>
+          <div class="summary-actions-row">
+            <button type="button" id="btn-copy-summary" class="btn btn-success">
+              Salin Ringkasan (WhatsApp)
+            </button>
+            <button type="button" id="btn-copy-link" class="btn btn-primary">
+              Salin Link
+            </button>
+          </div>
           <button type="button" id="btn-reset-all" class="btn btn-outline-danger btn-block">
             Reset / Patungan Baru
           </button>
@@ -260,4 +224,5 @@
 
   <script src="script.js"></script>
 </body>
+
 </html>
